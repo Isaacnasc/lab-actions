@@ -11,21 +11,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout do repositório
-      uses: actions/checkout@v4
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
 
-    - name: Configurar Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-    - name: Instalar dependências
-      run: |
-        python -m pip install --upgrade pip
-        pip install pytest requests
+      - name: Instalar dependências
+        run: |
+          pip install --upgrade pip
+          pip install pytest requests
 
-    - name: Executar testes
-      run: pytest -q
+      - name: Build da imagem Docker
+        run: docker build -t lab-actions .
 
-    - name: Build da imagem Docker
-      run: docker build -t lab-actions .
+      - name: Subir container com NGINX
+        run: |
+          docker run -d -p 8080:80 --name lab-test lab-actions
+          sleep 5
+
+      - name: Executar testes
+        run: pytest -q
+
+      - name: Parar container
+        if: always()
+        run: docker stop lab-test
